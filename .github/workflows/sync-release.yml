@@ -1,0 +1,75 @@
+name: Import v1.6.0 extension source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Download and extract release source
+        run: |
+          mkdir -p "$RUNNER_TEMP/clockedf12"
+          curl --fail --location --silent --show-error \
+            "https://github.com/theosintvault/CLOCKEDF12/releases/download/v1.6.0/clockedf12-extension-v1.6.0.zip" \
+            --output "$RUNNER_TEMP/clockedf12/source.zip"
+          unzip -q "$RUNNER_TEMP/clockedf12/source.zip" -d "$RUNNER_TEMP/clockedf12/source"
+      - name: Install extension source
+        run: |
+          source="$RUNNER_TEMP/clockedf12/source"
+          for file in manifest.json background.js panel.html panel.js panel.css; do
+            test -s "$source/$file"
+            cp "$source/$file" .
+          done
+          rm -rf js icons store store-assets
+          cp -R "$source/js" "$source/icons" .
+          mkdir -p store store-assets
+          find "$source/store" -maxdepth 1 -type f -exec cp {} store/ \;
+          if [ -d "$source/store/screenshots" ]; then
+            cp -R "$source/store/screenshots/." store-assets/
+          fi
+          find . -type f -name '*.crx' -delete
+      - name: Validate imported source
+        run: |
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+          if (manifest.manifest_version !== 3) throw new Error("Manifest V3 is required");
+          for (const path of [
+            manifest.background.service_worker,
+            manifest.side_panel.default_path,
+            ...Object.values(manifest.icons ?? {}),
+            ...Object.values(manifest.action?.default_icon ?? {}),
+          ]) {
+            if (!fs.existsSync(path)) throw new Error(`Missing manifest file: ${path}`);
+          }
+          JS
+          node --input-type=module --check < background.js
+          node --input-type=module --check < panel.js
+          find js -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --input-type=module --check < "$file"
+          done
+      - name: Commit extension source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json background.js panel.html panel.js panel.css js icons store store-assets
+          if git diff --cached --quiet; then
+            echo "Extension source is already current."
+            exit 0
+          fi
+          git commit -m "feat: add CLOCKEDF12 v1.6.0 extension source"
+          git push origin HEAD:main
