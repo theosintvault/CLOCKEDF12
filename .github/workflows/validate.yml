@@ -1,0 +1,23 @@
+name: Extension validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate manifest
+        run: node -e "const m=require('./manifest.json'); if(m.manifest_version!==3 || !m.background?.service_worker || !m.side_panel?.default_path) process.exit(1)"
+      - name: Check JavaScript syntax
+        run: |
+          node --check background.js
+          node --check panel.js
+          find js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
