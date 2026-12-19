@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -14,13 +17,38 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Check source package
+      - name: Validate manifest and referenced files
         run: |
-          if [ ! -f manifest.json ]; then
-            echo "Extension source package has not been committed yet."
-            exit 0
-          fi
-          node -e "const m=require('./manifest.json'); if(m.manifest_version!==3 || !m.background?.service_worker || !m.side_panel?.default_path) process.exit(1)"
-          node --check background.js
-          node --check panel.js
-          find js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+
+          const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+          if (manifest.manifest_version !== 3) throw new Error("Manifest V3 is required");
+          if (!manifest.background?.service_worker) throw new Error("Background service worker is missing");
+          if (!manifest.side_panel?.default_path) throw new Error("Side panel path is missing");
+
+          const paths = [
+            manifest.background.service_worker,
+            manifest.side_panel.default_path,
+            ...Object.values(manifest.icons ?? {}),
+            ...Object.values(manifest.action?.default_icon ?? {}),
+          ];
+          for (const path of new Set(paths)) {
+            if (!fs.existsSync(path)) throw new Error(`Manifest file is missing: ${path}`);
+          }
+          JS
+      - name: Check JavaScript syntax
+        run: |
+          node --input-type=module --check < background.js
+          node --input-type=module --check < panel.js
+          find js -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --input-type=module --check < "$file"
+          done
+      - name: Lint JavaScript
+        run: |
+          npx --yes eslint@9 --no-config-lookup --no-ignore \
+            --rule 'no-unreachable:error' \
+            --rule 'no-dupe-keys:error' \
+            --rule 'no-constant-condition:error' \
+            --rule 'no-duplicate-imports:error' \
+            background.js panel.js js
