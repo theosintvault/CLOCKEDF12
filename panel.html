@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLOCKEDF12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="brand-mark"></span>
+    <h1>CLOCKEDF12</h1>
+  </div>
+  <div class="site-line">
+    <span class="site-label">Current website</span>
+    <span class="site-url" id="currentSite">(none)</span>
+  </div>
+  <div class="targets-row">
+    <input id="targetInput" type="text" placeholder="Investigation target (optional): name, username, email, IP, domain..." autocomplete="off">
+    <button id="addTarget" class="btn ghost" title="Add target">+</button>
+  </div>
+  <div id="targetChips" class="chips"></div>
+  <div class="controls">
+    <button id="startBtn" class="btn primary">Start Scan</button>
+    <button id="stopBtn" class="btn danger" disabled>Stop Scan</button>
+    <button id="longerBtn" class="btn ghost hidden">Run Longer</button>
+    <label class="reload-opt"><input type="checkbox" id="reloadOpt" checked> Reload with monitor attached</label>
+  </div>
+  <div id="stopChoice" class="stop-choice hidden">
+    <span>Stop now. Analyze the evidence collected so far?</span>
+    <button id="stopAnalyze" class="btn primary">Stop and analyze</button>
+    <button id="stopDiscard" class="btn ghost">Stop without analyzing</button>
+  </div>
+  <div class="status-line">
+    <span id="stateBadge" class="state-badge st-notstarted">Not started</span>
+    <span id="statusDetail" class="status-detail"></span>
+  </div>
+  <div id="progressBar" class="progress-bar hidden"><div id="progressFill" class="progress-fill"></div></div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-view="findings">Findings</button>
+  <button class="tab" data-view="search">Search</button>
+  <button class="tab" data-view="coverage">Coverage &amp; Limitations</button>
+  <button class="tab" data-view="export">Export</button>
+</nav>
+
+<main>
+  <section id="view-findings" class="view">
+    <div id="summaryLine" class="summary-line hidden"></div>
+    <div id="priorityChips" class="priority-chips hidden"></div>
+    <div id="categoryBar" class="category-bar"></div>
+    <div class="filter-bar" id="filterBar">
+      <span class="filter-label">Show:</span>
+      <button class="filter active" data-filter="all">All</button>
+      <button class="filter" data-filter="direct">Directly related</button>
+      <button class="filter" data-filter="potential">Potentially related</button>
+      <button class="filter" data-filter="unknown">Cannot determine</button>
+      <button class="filter" data-filter="unrelated">Unrelated</button>
+      <button class="filter" data-filter="sensitive" title="Findings whose value is a confirmed or potential credential">Sensitive</button>
+    </div>
+    <div class="list-tools">
+      <input id="findingsSearch" type="text" placeholder="Search within these findings..." autocomplete="off">
+      <select id="sortSelect" class="sort-select" title="Ordering">
+        <option value="priority">Priority order</option>
+        <option value="chronological">Chronological order</option>
+        <option value="source">Grouped by source</option>
+      </select>
+      <span id="listCounts" class="list-counts"></span>
+    </div>
+    <div id="findingsList" class="findings-list"></div>
+    <button id="loadMore" class="btn ghost load-more hidden">Show more</button>
+    <div id="emptyState" class="empty-state">
+      <p>No findings yet. One click starts the scan: it captures traffic until the page settles, then analyzes, ranks, and investigates supported leads on its own. You can stop it at any point and still analyze whatever was collected.</p>
+    </div>
+  </section>
+
+  <section id="view-search" class="view hidden">
+    <div class="search-box">
+      <p class="export-note">One search over everything captured: responses, requests, JSON fields, HTML, scripts, styles, metadata, comments, console entries, storage, WebSocket frames, configuration files, and recovered sources. Independent of any investigation target.</p>
+      <div class="search-row">
+        <input id="evidenceSearch" type="text" placeholder="Search all captured evidence..." autocomplete="off">
+        <select id="searchMode" class="sort-select" title="Match mode">
+          <option value="ci">Case-insensitive</option>
+          <option value="exact">Exact match</option>
+          <option value="regex">Pattern (regex)</option>
+        </select>
+        <button id="runSearch" class="btn primary">Search</button>
+      </div>
+      <div id="searchStatus" class="list-counts"></div>
+      <div id="searchResults" class="findings-list"></div>
+    </div>
+  </section>
+
+  <section id="view-coverage" class="view hidden">
+    <div id="coverageList" class="coverage-list"></div>
+  </section>
+
+  <section id="view-export" class="view hidden">
+    <div class="export-box">
+      <h2>Evidence export</h2>
+      <p class="export-note">Exports contain original browser observations and public-source follow-up results in separate sections. Values that function as usable authentication secrets (passwords, session tokens, signing keys) are masked in exports by policy; the field name, source, type, and value length are preserved so every finding stays identifiable. Reveal is possible only inside the live extension session. No captured data is uploaded anywhere; everything stays on this machine.</p>
+      <button id="exportJson" class="btn primary">Download structured JSON</button>
+      <button id="exportReport" class="btn ghost">Download readable evidence report</button>
+      <div id="exportStatus" class="export-status"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>The OSINT Vault</span>
+  <span id="findingTotal">0 findings</span>
+</footer>
+
+<div id="viewer" class="viewer hidden" role="dialog" aria-label="Evidence viewer">
+  <div class="viewer-panel">
+    <div class="viewer-head">
+      <div class="viewer-title">
+        <span id="viewerKind" class="viewer-kind"></span>
+        <span id="viewerTitle" class="viewer-name"></span>
+      </div>
+      <div class="viewer-actions">
+        <button id="viewerBack" class="btn ghost">Back to finding</button>
+        <button id="viewerClose" class="btn ghost">Close</button>
+      </div>
+    </div>
+    <div id="viewerNotice" class="viewer-notice hidden"></div>
+    <div id="viewerBody" class="viewer-body"></div>
+  </div>
+</div>
+
+<script src="panel.js"></script>
+</body>
+</html>
