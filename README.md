@@ -1,5 +1,7 @@
 # CLOCKEDF12
 
+Source release: **v1.6.0**.
+
 CLOCKEDF12 is a Chromium Manifest V3 browser extension for user-initiated browser investigations. It captures page and network evidence, analyzes structured data, ranks findings, and provides search and supported public-source pivots from the side panel.
 
 ## Install from source
