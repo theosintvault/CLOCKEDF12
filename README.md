@@ -1,40 +1,44 @@
 # CLOCKEDF12
 
-CLOCKEDF12 is a Chromium Manifest V3 extension for user-initiated browser investigations. It captures page and network evidence, analyzes structured data, ranks findings, and supports evidence search from the browser side panel.
+CLOCKEDF12 is a Chromium Manifest V3 browser extension for user-initiated browser investigations. It captures page and network evidence, analyzes structured data, ranks findings, and provides search and supported public-source pivots from the side panel.
 
 ## Install from source
 
-1. Download or clone this repository.
+1. Clone this repository.
 2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
 3. Enable Developer mode.
-4. Select **Load unpacked** and choose the repository root.
-5. Open the extension side panel from the toolbar.
+4. Select **Load unpacked** and choose this repository's root directory.
+5. Open CLOCKEDF12 from the browser toolbar.
 
-The extension is not represented as a published store listing in this repository. Install from source only after reviewing the code and permissions.
+Keep the repository directory in place while the extension is installed. Reload the extension after updating its source.
 
 ## Source layout
 
 - `manifest.json`: Manifest V3 configuration
-- `background.js`: service worker and DevTools Protocol capture
-- `panel.html`, `panel.js`, `panel.css`: side panel interface
+- `background.js`: extension service worker
+- `panel.html`, `panel.js`, `panel.css`: side panel
 - `js/`: extraction, classification, evidence, ranking, explanation, and pivot modules
 - `icons/`: extension icons
-- `store/`: store listing and privacy materials
-- `store-assets/`: screenshots prepared for store materials
+- `store/`: listing, privacy, permissions, and publishing material
+- `store-assets/`: store screenshots
 
 ## Validation
 
-The GitHub Actions workflow parses the manifest and checks JavaScript syntax with Node.js. Run the same checks locally:
+GitHub Actions validates the manifest, checks referenced source and icon files, parses all JavaScript modules, and runs ESLint checks on every push to `main` and every pull request.
+
+Run the syntax checks locally with:
 
 ```sh
-node --check background.js
-node --check panel.js
-find js -name '*.js' -print0 | xargs -0 -n1 node --check
+node --input-type=module --check < background.js
+node --input-type=module --check < panel.js
+find js -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+  node --input-type=module --check < "$file"
+done
 ```
 
-## Permissions and data
+## Permissions and evidence
 
-The extension requests browser debugging, side panel, cookies, storage, scripting, tabs, downloads, alarms, and broad host access. Review `manifest.json` and `store/PERMISSIONS.md` before installation. Captured evidence may contain sensitive information. Keep local profiles and exported evidence protected.
+Review `manifest.json` and `store/PERMISSIONS.md` before installing. Captured browser evidence may include sensitive information. Keep local profiles and exported evidence protected.
 
 ## Security
 
