@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "CLOCKEDF12",
   "version": "1.6.0",
-  "description": "CLOCKEDF12 inspects browser data, explains technical findings, and identifies potential leads during user-initiated scans.",
+  "description": "Captures and displays browser network and page evidence during scans started by the user.",
   "permissions": [
     "debugger",
     "sidePanel",
