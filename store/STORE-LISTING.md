@@ -1,76 +1,48 @@
-# CLOCKEDF12 store listing materials
+# CLOCKEDF12 store listing
 
-Everything below is written from the extension's actual, tested behavior. Do
-not publish a claim that has not been verified in the current build.
-
-## Title (both stores)
+## Title
 
 CLOCKEDF12
 
-## Short summary (Chrome limit: 132 characters)
+## Short summary
 
-DevTools evidence for investigators. Records what a page actually sent your
-browser, explains it, and follows supported leads.
+Browser evidence capture for investigators. Records page traffic and data during a scan you start.
 
-(129 characters)
+## Full description
 
-## Full description (both stores)
+CLOCKEDF12 records technical evidence from a browser tab you choose to inspect.
 
-CLOCKEDF12 performs the technical examination an experienced investigator
-would run through browser developer tools, then organizes the evidence so you
-do not have to read raw network logs.
+Start a scan and the extension captures network requests and responses, structured response data, scripts, comments, page metadata, browser storage, console output, WebSocket frames, page changes, and interactions on that tab.
 
-While a scan runs on a tab, CLOCKEDF12 records every request and response,
-indexes every structured field in every API response, reads browser storage,
-collects scripts, comments, metadata, and site configuration files, recovers
-source maps where they are actually published, observes page changes with
-before-and-after values, and correlates your clicks with the traffic that
-followed.
+The side panel groups findings by category and investigative priority. Open a finding to view the captured request, response, script, storage record, or other source. Search across the captured evidence to find a term or pattern and open the matching record.
 
-Findings are organized into six categories and ranked by investigative
-priority, with a one-sentence reason for every rank. Clicking a finding opens
-the original captured evidence: the full request and response, the script with
-line numbers, the storage record, the recovered source file. A dropdown
-explains each finding in plain language. A global search runs any term, exact
-phrase, or pattern across everything captured and opens each match in its
-original source.
+The extension can also open supported public lookups, including registration data, DNS records, certificate transparency results, and web archives. A lookup result is a lead to check, not a finding about a person's identity.
 
-When a finding supports it, CLOCKEDF12 follows the lead: registration records,
-public DNS, certificate transparency, public archives, and cross-record
-comparison. Outcomes are labeled honestly, including failed lookups and empty
-results. A lead is presented as a lead, never as proof.
-
-CLOCKEDF12 runs entirely in your browser. Captured evidence stays on your
-machine. The only outbound requests the extension makes are the public
-follow-up lookups described above, and those never include your credentials,
-cookies, or tokens.
+Captured evidence is stored locally in the browser. The extension does not send captured page content, cookies, tokens, or credentials to The OSINT Vault. Optional public lookups send the public value being checked to the relevant service.
 
 Built by The OSINT Vault.
 
 ## Category
 
 Chrome Web Store: Developer Tools
+
 Microsoft Edge Add-ons: Developer Tools
 
 ## Language
 
 English
 
-## Screenshots (1280 x 800, captured from the actual extension)
+## Screenshots
 
-1. screenshots/findings.png - findings list with priority ranking and
-   quick insights
-2. screenshots/evidence.png - captured API response with headers and
-   structured JSON
-3. screenshots/search.png - global evidence search with a match opened in
-   its original source
+Use screenshots captured from the current extension build. Store image size: 1280 x 800.
 
-## Declarations to expect during submission
+1. `screenshots/findings.png`: findings list.
+2. `screenshots/evidence.png`: captured response and structured data.
+3. `screenshots/search.png`: evidence search and opened match.
 
-- Single purpose: examining and organizing the technical evidence a browser
-  receives while the user inspects a page.
-- Remote code: none. The extension contains no remotely hosted code.
-- Data usage: no data is collected, transmitted, sold, or shared. Evidence is
-  stored locally. Public follow-up lookups (RDAP, DNS, certificate
-  transparency, web archives) are the only outbound requests and carry no
-  credentials.
+## Submission declarations
+
+- Single purpose: capture and inspect technical evidence from a browser tab selected by the user.
+- Remote code: none.
+- Evidence storage: local extension storage and IndexedDB.
+- Outbound requests: optional public lookups. Captured page content and browser credentials are not sent.
