@@ -1,34 +1,33 @@
 # CLOCKEDF12
 
-Source release: **v1.6.0**.
+CLOCKEDF12 is a Chromium Manifest V3 extension for examining what a page sends to your browser while you inspect it.
 
-CLOCKEDF12 is a Chromium Manifest V3 browser extension for user-initiated browser investigations. It captures page and network evidence, analyzes structured data, ranks findings, and provides search and supported public-source pivots from the side panel.
+Start a scan on a tab. The extension records network requests and responses, reads page and browser data available through its permissions, and shows the captured material in the side panel. It can search the captured evidence and open a finding at its source. Supported public lookups can be started from findings.
 
 ## Install from source
 
 1. Clone this repository.
 2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
-3. Enable Developer mode.
-4. Select **Load unpacked** and choose this repository's root directory.
+3. Turn on Developer mode.
+4. Select **Load unpacked** and choose the repository directory.
 5. Open CLOCKEDF12 from the browser toolbar.
 
-Keep the repository directory in place while the extension is installed. Reload the extension after updating its source.
+Keep the directory in place while the extension is installed. Reload the extension after changing its source.
 
-## Source layout
+## Source files
 
-- `manifest.json`: Manifest V3 configuration
-- `background.js`: extension service worker
-- `panel.html`, `panel.js`, `panel.css`: side panel
-- `js/`: extraction, classification, evidence, ranking, explanation, and pivot modules
-- `icons/`: extension icons
-- `store/`: listing, privacy, permissions, and publishing material
-- `store-assets/`: store screenshots
+- `manifest.json`: extension name, version, permissions, and entry points.
+- `background.js`: extension service worker.
+- `panel.html`, `panel.js`, `panel.css`: side panel.
+- `js/`: evidence capture, parsing, classification, and pivot code.
+- `store/`: permission, privacy, and store listing text.
+- `store-assets/`: store screenshots and images.
 
-## Validation
+## Check the source
 
-GitHub Actions validates the manifest, checks referenced source and icon files, parses all JavaScript modules, and runs ESLint checks on every push to `main` and every pull request.
+GitHub Actions checks the manifest and referenced files, parses the JavaScript modules, and runs ESLint.
 
-Run the syntax checks locally with:
+Run the syntax checks locally:
 
 ```sh
 node --input-type=module --check < background.js
@@ -38,10 +37,4 @@ find js -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
 done
 ```
 
-## Permissions and evidence
-
-Review `manifest.json` and `store/PERMISSIONS.md` before installing. Captured browser evidence may include sensitive information. Keep local profiles and exported evidence protected.
-
-## Security
-
-Report vulnerabilities privately using the process in `SECURITY.md`. Do not include credentials, session tokens, or private evidence in public issues.
+Read `manifest.json` and [store/PERMISSIONS.md](store/PERMISSIONS.md) before installing. The extension can capture sensitive information visible to your browser. Protect the browser profile and any evidence you export.
