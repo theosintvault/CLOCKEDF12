@@ -59,7 +59,7 @@ const SOURCE_LABELS = {
 };
 
 // One-line insight shown under each finding without opening anything.
-// Contextual: driven by resource kind and source, not just type.
+// Use the resource kind and source, not only the value type.
 export function quickInsight(f) {
   const kind = f.resourceKind;
   const st = f.source?.sourceType;
