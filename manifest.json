@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CLOCKEDF12",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Captures and displays browser network and page evidence during scans started by the user.",
   "permissions": [
     "debugger",

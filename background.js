@@ -155,6 +155,13 @@ async function persist(tabId) {
 
 async function attachDebugger(s) {
   try {
+    const tab = await chrome.tabs.get(s.tabId);
+    if (isBlockedPageUrl(tab.url)) {
+      s.coverage.debuggerError = BLOCKED_PAGE_MESSAGE;
+      s.status = 'failed';
+      s.errors.push(BLOCKED_PAGE_MESSAGE);
+      return false;
+    }
     await chrome.debugger.attach({ tabId: s.tabId }, CDP_VERSION);
     s.coverage.debuggerAttached = true;
   } catch (e) {
@@ -422,6 +429,12 @@ async function captureBody(s, r) {
 // Scan control
 // ---------------------------------------------------------------------------
 
+const BLOCKED_PAGE_MESSAGE = 'Chrome blocks extensions from inspecting browser pages, extension pages, and non-web URLs. Open a normal website in this tab and start the scan again.';
+
+function isBlockedPageUrl(url) {
+  return !/^https?:\/\//i.test(String(url || ''));
+}
+
 async function startScan(tabId, targetsRaw, reload, opts = {}) {
   let tab;
   try {
@@ -429,9 +442,8 @@ async function startScan(tabId, targetsRaw, reload, opts = {}) {
   } catch {
     return { ok: false, error: 'The selected tab is no longer available. Select a website tab and start the scan again.' };
   }
-  const tabUrl = String(tab.url || '');
-  if (/^(?:chrome-extension|chrome|edge|about|devtools|view-source):/i.test(tabUrl)) {
-    return { ok: false, error: 'Chrome blocks extensions from inspecting browser pages and pages belonging to other extensions. Open a normal website in this tab and start the scan again.' };
+  if (isBlockedPageUrl(tab.pendingUrl || tab.url)) {
+    return { ok: false, error: BLOCKED_PAGE_MESSAGE };
   }
 
   stopSessionCleanup(tabId);
@@ -477,6 +489,11 @@ async function startScan(tabId, targetsRaw, reload, opts = {}) {
   // survives the optional reload. Registered per-tab origin, removed at stop.
   try {
     const tab = await chrome.tabs.get(tabId);
+    if (isBlockedPageUrl(tab.pendingUrl || tab.url)) {
+      s.coverage.observerError = BLOCKED_PAGE_MESSAGE;
+      await persist(tabId);
+      return { ok: true };
+    }
     const u = new URL(tab.url);
     const scriptId = 'cf12-watch-' + tabId;
     await chrome.scripting.unregisterContentScripts({ ids: [scriptId] }).catch(() => {});
@@ -1991,7 +2008,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     switch (msg.action) {
       case 'getActiveTab': {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        const query = Number.isInteger(msg.windowId)
+          ? { active: true, windowId: msg.windowId }
+          : { active: true, lastFocusedWindow: true };
+        const [tab] = await chrome.tabs.query(query);
         sendResponse({ tab: tab ? { id: tab.id, url: tab.url, title: tab.title } : null });
         break;
       }

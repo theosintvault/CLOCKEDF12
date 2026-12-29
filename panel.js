@@ -97,7 +97,48 @@ const TERMS = {
 const PAGE_SIZE = 100;
 
 let activeTab = null;
+let panelWindowId = null;
+let pinnedTabId = null;
 let snapshot = null;
+
+function blockedPage(url) {
+  return !/^https?:\/\//i.test(String(url || ''));
+}
+
+async function adoptTab(tab) {
+  if (!tab || (pinnedTabId !== null && tab.id !== pinnedTabId)) return;
+  activeTab = tab;
+  $('#currentSite').textContent = safeHost(tab.url);
+  const { snapshot: stored } = await send({ action: 'getState', tabId: tab.id });
+  snapshot = stored || null;
+  targets = (stored?.targets || []).map(t => t.raw);
+  renderChips();
+  render();
+}
+
+async function freshActiveTab() {
+  if (pinnedTabId !== null) {
+    try { return await chrome.tabs.get(pinnedTabId); } catch { return null; }
+  }
+  const [tab] = await chrome.tabs.query({ active: true, windowId: panelWindowId });
+  return tab || null;
+}
+
+chrome.tabs.onActivated.addListener(async info => {
+  if (info.windowId !== panelWindowId || pinnedTabId !== null) return;
+  try { await adoptTab(await chrome.tabs.get(info.tabId)); } catch { /* tab closed */ }
+});
+
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  if (tabId === activeTab?.id && (changeInfo.url || changeInfo.status === 'complete')) {
+    await adoptTab(tab);
+  }
+});
+
+chrome.tabs.onRemoved.addListener(async tabId => {
+  if (tabId !== activeTab?.id || pinnedTabId !== null) return;
+  await adoptTab(await freshActiveTab());
+});
 let targets = [];
 let activeCategory = 'all'; // 'all' shows every category, ranked by priority
 let activeFilter = 'all';
@@ -121,29 +162,16 @@ function send(msg) {
 }
 
 async function init() {
-  // ?tab=<id> lets a test or a deep link pin the panel to a specific tab.
   const pin = new URLSearchParams(location.search).get('tab');
-  let tab = null;
-  if (pin) {
-    try { tab = await chrome.tabs.get(Number(pin)); } catch { tab = null; }
-  }
-  if (!tab) {
-    const res = await send({ action: 'getActiveTab' });
-    tab = res.tab;
-  }
-  activeTab = tab;
-  if (tab) {
-    $('#currentSite').textContent = safeHost(tab.url);
-    const { snapshot: stored } = await send({ action: 'getState', tabId: tab.id });
-    if (stored) {
-      snapshot = stored;
-      targets = (stored.targets || []).map(t => t.raw);
-      renderChips();
-    }
-  } else {
+  pinnedTabId = pin ? Number(pin) : null;
+  const win = await chrome.windows.getCurrent();
+  panelWindowId = win.id;
+  const tab = await freshActiveTab();
+  if (tab) await adoptTab(tab);
+  else {
     $('#currentSite').textContent = '(no active tab)';
+    render();
   }
-  render();
 }
 
 function safeHost(url) {
@@ -182,14 +210,16 @@ $('#targetInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('#
 
 // ---------- scan control ----------
 $('#startBtn').onclick = async () => {
-  if (!activeTab) return;
-  if (/^chrome(-extension)?:|^edge:|^about:|^chrome\.googleapis/.test(activeTab.url || '')) {
-    setDetail('Chrome does not allow inspection of this page. Navigate to a normal website.');
+  const tab = await freshActiveTab();
+  if (!tab) { setDetail('Select a website tab and start the scan again.'); return; }
+  await adoptTab(tab);
+  if (blockedPage(tab.pendingUrl || tab.url)) {
+    setDetail('Chrome blocks extensions from inspecting browser pages, extension pages, and non-web URLs. Open a normal website in this tab and start the scan again.');
     return;
   }
-  const res = await send({ action: 'start', tabId: activeTab.id, targets, reload: $('#reloadOpt').checked });
+  const res = await send({ action: 'start', tabId: tab.id, targets, reload: $('#reloadOpt').checked });
   if (!res.ok) setDetail(res.error || 'Failed to start.');
-  const { snapshot: s } = await send({ action: 'getState', tabId: activeTab.id });
+  const { snapshot: s } = await send({ action: 'getState', tabId: tab.id });
   if (s) { snapshot = s; render(); }
 };
 
@@ -216,15 +246,21 @@ $('#stopDiscard').onclick = async () => {
 // scan. After a finished scan it starts a separate, longer follow-up scan;
 // a completed capture is never reopened or padded after the fact.
 $('#longerBtn').onclick = async () => {
-  if (!activeTab) return;
+  const tab = await freshActiveTab();
+  if (!tab) { setDetail('Select a website tab and start the scan again.'); return; }
+  await adoptTab(tab);
+  if (blockedPage(tab.pendingUrl || tab.url)) {
+    setDetail('Chrome blocks extensions from inspecting browser pages, extension pages, and non-web URLs. Open a normal website in this tab and start the scan again.');
+    return;
+  }
   if (snapshot && (snapshot.status === 'capturing' || snapshot.status === 'settling')) {
-    const res = await send({ action: 'extendScan', tabId: activeTab.id });
+    const res = await send({ action: 'extendScan', tabId: tab.id });
     if (!res.ok) setDetail(res.error || 'Could not extend the scan.');
   } else {
-    const res = await send({ action: 'start', tabId: activeTab.id, targets, reload: $('#reloadOpt').checked, longer: true });
+    const res = await send({ action: 'start', tabId: tab.id, targets, reload: $('#reloadOpt').checked, longer: true });
     if (!res.ok) setDetail(res.error || 'Failed to start.');
   }
-  const { snapshot: s } = await send({ action: 'getState', tabId: activeTab.id });
+  const { snapshot: s } = await send({ action: 'getState', tabId: tab.id });
   if (s) { snapshot = s; render(); }
 };
 
