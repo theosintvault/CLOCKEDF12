@@ -161,7 +161,9 @@ async function attachDebugger(s) {
     const msg = String(e.message || e);
     s.coverage.debuggerError = msg.includes('Another debugger')
       ? 'Another debugger (usually open DevTools) is attached to this tab. Close DevTools and start the scan again.'
-      : msg;
+      : msg.includes('Cannot access a chrome-extension:// URL of different extension')
+        ? 'Chrome blocked access because the selected tab is showing a page owned by another extension. Open a normal website and start the scan again.'
+        : msg;
     s.status = 'failed';
     s.errors.push(s.coverage.debuggerError);
     return false;
@@ -421,6 +423,17 @@ async function captureBody(s, r) {
 // ---------------------------------------------------------------------------
 
 async function startScan(tabId, targetsRaw, reload, opts = {}) {
+  let tab;
+  try {
+    tab = await chrome.tabs.get(tabId);
+  } catch {
+    return { ok: false, error: 'The selected tab is no longer available. Select a website tab and start the scan again.' };
+  }
+  const tabUrl = String(tab.url || '');
+  if (/^(?:chrome-extension|chrome|edge|about|devtools|view-source):/i.test(tabUrl)) {
+    return { ok: false, error: 'Chrome blocks extensions from inspecting browser pages and pages belonging to other extensions. Open a normal website in this tab and start the scan again.' };
+  }
+
   stopSessionCleanup(tabId);
   await EVIDENCE.clearTab(tabId);
   const s = newSession(tabId, targetsRaw, reload);
